@@ -1,4 +1,3 @@
-import os
-
-print(len(os.listdir("data/cover")))
-print(len(os.listdir("data/stego")))
+from features import extract_features
+f = extract_features("data/cover/dog.1.jpg")
+print(f.shape)

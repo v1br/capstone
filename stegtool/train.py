@@ -1,27 +1,52 @@
+import time
+import numpy as np
 from dataset import load_dataset
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import classification_report
-import joblib
+from sklearn.metrics import accuracy_score
+from pair_cv import pairwise_kfold_indices
 
-X, y = load_dataset("data/cover", "data/stego")
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
-)
+# -----------------------------
+# Feature extraction timing
+# -----------------------------
 
-model = RandomForestClassifier(
-    n_estimators=200,
-    random_state=42,
-    n_jobs=-1
-)
+start_feat = time.perf_counter()
+X, y, filenames = load_dataset("data/cover", "data/stego")
+end_feat = time.perf_counter()
 
-model.fit(X_train, y_train)
+print(f"Feature extraction time: {end_feat - start_feat:.2f} seconds.\n")
 
-y_pred = model.predict(X_test)
-print(classification_report(y_test, y_pred))
 
-joblib.dump(model, "rf_steganalysis.pkl")
+# -----------------------------
+# Pair-aware cross-validation
+# -----------------------------
+
+accs = []
+
+print("Pair-aware cross-validation results:")
+
+for fold, (train_idx, test_idx) in enumerate(
+    pairwise_kfold_indices(filenames, n_splits=5, random_state=42),
+    start=1
+):
+    model = RandomForestClassifier(
+        n_estimators=200,
+        random_state=42,
+        n_jobs=-1
+    )
+
+    start_time = time.perf_counter()
+    model.fit(X[train_idx], y[train_idx])
+    end_time = time.perf_counter()
+
+    train_time = end_time - start_time
+
+    preds = model.predict(X[test_idx])
+    acc = accuracy_score(y[test_idx], preds)
+    accs.append(acc)
+
+    print(f"  Fold {fold}: accuracy = {acc:.3f}, training time = {train_time:.3f}s")
+
+print("\n--------------------------------")
+print(f"Mean CV accuracy: {np.mean(accs):.3f} ± {np.std(accs):.3f}")
+print("--------------------------------")

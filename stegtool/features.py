@@ -1,47 +1,74 @@
 import numpy as np
 import cv2
 from skimage.feature import graycomatrix, graycoprops
-from scipy.stats import entropy
+from scipy.stats import entropy, skew, kurtosis
 
-def extract_features(image_path):
-    img = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+# -----------------------------
+# Histogram-based features
+# -----------------------------
 
-    if img is None:
-        raise ValueError(f"Could not read image: {image_path}")
+def histogram_features(gray):
+    hist = cv2.calcHist([gray], [0], None, [256], [0, 256]).flatten()
+    hist = hist / (hist.sum() + 1e-10)
 
-    img = cv2.resize(img, (256, 256))
+    return [
+        np.mean(hist),
+        np.var(hist),
+        entropy(hist + 1e-10),
+        skew(hist),
+        kurtosis(hist)
+    ]
 
-    # Histogram
-    hist = cv2.calcHist([img], [0], None, [256], [0, 256]).flatten()
-    hist = hist / hist.sum()
+# -----------------------------
+# LSB plane statistics
+# -----------------------------
 
-    hist_mean = np.mean(hist)
-    hist_var = np.var(hist)
+def lsb_features(gray):
+    lsb = gray & 1
+    return [
+        np.mean(lsb),
+        np.var(lsb)
+    ]
 
-    # Entropy
-    ent = entropy(hist + 1e-10)
+# -----------------------------
+# GLCM texture features
+# -----------------------------
 
-    # LSB ratio
-    lsb_ratio = np.mean(img & 1)
+def glcm_features(gray):
+    distances = [1]
+    angles = [0, np.pi/4, np.pi/2, 3*np.pi/4]
 
-    # GLCM
     glcm = graycomatrix(
-        img,
-        distances=[1],
-        angles=[0],
+        gray,
+        distances=distances,
+        angles=angles,
         levels=256,
         symmetric=True,
         normed=True
     )
 
-    contrast = graycoprops(glcm, 'contrast')[0, 0]
-    homogeneity = graycoprops(glcm, 'homogeneity')[0, 0]
+    features = []
+    for prop in ["contrast", "homogeneity", "energy", "correlation"]:
+        values = graycoprops(glcm, prop)[0]
+        features.extend(values.tolist())
 
-    return np.array([
-        hist_mean,
-        hist_var,
-        ent,
-        lsb_ratio,
-        contrast,
-        homogeneity
-    ])
+    return features
+
+# -----------------------------
+# Main extraction function
+# -----------------------------
+
+def extract_features(image_path):
+    gray = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+
+    if gray is None:
+        raise ValueError(f"Could not read image: {image_path}")
+
+    gray = cv2.resize(gray, (256, 256))
+
+    feats = []
+    feats.extend(histogram_features(gray))
+    feats.extend(lsb_features(gray))
+    feats.extend(glcm_features(gray))
+
+    return np.array(feats, dtype=np.float32)
