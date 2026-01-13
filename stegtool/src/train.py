@@ -1,9 +1,9 @@
 import time
 import numpy as np
-from dataset import load_dataset
+from src.dataset import load_dataset
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score
-from pair_cv import pairwise_kfold_indices
+from src.helpers.pair_cv import pairwise_kfold_indices
 
 
 # -----------------------------

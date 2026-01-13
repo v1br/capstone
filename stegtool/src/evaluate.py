@@ -1,11 +1,31 @@
-import joblib
+from src.dataset import load_dataset
+from sklearn.ensemble import RandomForestClassifier
+import numpy as np
+
 
 # -----------------------------
-# Obtain model importances
+# Load full dataset
 # -----------------------------
 
-model = joblib.load("rf_steganalysis.pkl")
+X, y, _ = load_dataset("data/cover", "data/stego")
+
+
+# -----------------------------
+# Train final model (for interpretation only)
+# -----------------------------
+
+model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42,
+    n_jobs=-1
+)
+
+model.fit(X, y)
 importances = model.feature_importances_
+
+# -----------------------------
+# Feature names
+# -----------------------------
 
 feature_names = (
     ["Hist Mean", "Hist Var", "Entropy", "Hist Skew", "Hist Kurt"] +
@@ -15,17 +35,23 @@ feature_names = (
      for i in ["0", "45", "90", "135"]]
 )
 
+
+# -----------------------------
+# Grouped importance containers
+# -----------------------------
+
 groups = {
     "LSB": [],
     "GLCM": [],
     "Histogram": []
 }
 
+
 # -----------------------------
-# Show evaluation results
+# Detailed importance output
 # -----------------------------
 
-print(f"\nFeature importance, highest to lowest:\n")
+print("\nFeature importance (highest → lowest):\n")
 
 for name, score in sorted(
     zip(feature_names, importances),
@@ -34,7 +60,12 @@ for name, score in sorted(
 ):
     print(f"{name}: {score:.4f}")
 
-print(f"\nQuick feature importance summary:\n")
+
+# -----------------------------
+# Grouped summary
+# -----------------------------
+
+print("\nGrouped feature importance summary:\n")
 
 for name, score in zip(feature_names, importances):
     if "LSB" in name:

@@ -1,4 +1,7 @@
-sample
+data
+.venv
+.pkl
+__pycache__
 
 # Logs
 logs

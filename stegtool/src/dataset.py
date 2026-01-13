@@ -1,6 +1,6 @@
 import os
 import numpy as np
-from features import extract_features
+from src.features import extract_features
 
 def load_dataset(cover_dir, stego_dir):
     X = []
