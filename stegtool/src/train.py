@@ -47,6 +47,4 @@ for fold, (train_idx, test_idx) in enumerate(
 
     print(f"  Fold {fold}: accuracy = {acc:.3f}, training time = {train_time:.3f}s")
 
-print("\n--------------------------------")
-print(f"Mean CV accuracy: {np.mean(accs):.3f} ± {np.std(accs):.3f}")
-print("--------------------------------")
+print(f"\nMean CV accuracy: {np.mean(accs):.3f} ± {np.std(accs):.3f}")
